@@ -147,6 +147,7 @@ $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pau
 $('next').onclick=()=>{if(i<steps.length-1){i++;showStep()}else deal()};
 $('skip').onclick=()=>deal();
 $('again').onclick=tutorial;
+$('deal').onclick=()=>deal();
 
 let H,graded=0,right=0;
 const pick=a=>a[Math.random()*a.length|0];
