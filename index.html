@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pot odds and outs trainer</title>
-<meta name="claude:search" content="A Texas Hold’em pot odds and outs trainer. Watch an auto-playing tutorial, then get dealt hole cards and a flop, type your outs and break-even equity, and choose to call or fold. A blue felt card table with graded maths.">
+<meta name="claude:search" content="A Texas Hold’em pot odds and outs trainer. Watch an auto-playing tutorial, then get dealt hole cards and a flop, type your outs and break-even equity, and choose to call or fold. A blue felt card table with graded maths, plus free play against the computer, a written guide and a probability quiz, in four tabs.">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;--bg:#e8eef0;--panel:#fff;--ink:#132830;--felt:#14536b;--feltink:#fff;--card:#fffdf8;--red:#c22f3d;--black:#17232b;--chip:#f2b632;--good:#176c43;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
@@ -32,11 +32,19 @@ code{display:block;background:var(--bg);border-radius:8px;padding:8px;margin:6px
 #bar{height:5px;background:var(--chip);width:0;border-radius:3px}
 [hidden]{display:none!important}
 details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8px}summary{font-weight:700;padding:10px 0;cursor:pointer}h2{font:700 1.5rem "Barlow Condensed",sans-serif;margin:20px 0 0}h3{font-size:1rem;margin:14px 0 4px}.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border-bottom:1px solid #6b879266;padding:6px 8px 6px 0;text-align:left;vertical-align:top}ul,ol{padding-left:1.2rem}
+nav{display:flex;gap:6px;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:8px 0;margin-bottom:6px;z-index:10}
+nav a{flex:1;text-align:center;padding:10px 0;border-radius:8px;border:2px solid #6b8792;color:var(--ink);text-decoration:none;font-weight:700}
+nav a[aria-current]{background:var(--chip);border-color:var(--chip);color:#17232b}
+body:before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+h2{margin-bottom:8px}section p,details p{margin:8px 0}li{margin:4px 0}
+code{white-space:pre-wrap}
 </style>
 </head>
 <body>
 <main>
 <h1>Pot odds and outs trainer</h1>
+<nav><a href="#trainer">Trainer</a><a href="#free">Play</a><a href="#guide">Guide</a><a href="#quiz">Quiz</a></nav>
+<div id="v-trainer">
 <div class="felt">
   <div>Board</div><div class="row" id="flop"></div>
   <div>Your hand</div><div class="row" id="hole"></div>
@@ -63,6 +71,8 @@ details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8
   <div class="btns"><button class="ghost" id="deal">Deal next hand</button><button class="ghost" id="again">Replay tutorial</button></div>
 </section>
 <p><small>An out is a next card that gives you a straight or better using your cards. Assume that hand wins and anything less loses. Judge each bet as if no more betting follows. For all-ins, count only your direct outs, not two-card combinations.</small></p>
+</div>
+<div id="v-free" hidden>
 <h2>Free play</h2>
 <p>A full game against the computer. Blinds are $1 and $2, and you each start with $200.</p>
 <div class="felt">
@@ -75,6 +85,8 @@ details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8
 <div class="btns"><button id="fh" disabled>Half pot</button><button id="fp" disabled>Pot</button><button id="fa" disabled>All-in</button></div>
 <div class="btns"><button class="ghost" id="fn">Deal</button><button class="ghost" id="fi" disabled>Hint</button></div>
 <p id="fhint"></p></section>
+</div>
+<div id="v-guide" hidden>
 <h2>Learn the game in five layers</h2>
 <p>Poker is making decisions when you can’t see everything. Aim to make choices that gain chips over hundreds of hands, not to win every one.</p>
 
@@ -125,6 +137,7 @@ Turn: 52 − 2 − 4 = 46 unseen</code>
 <p>A pure bluff must work more often than bet ÷ (pot + bet): 33% for a half-pot bet, 50% for a pot-sized one. A <b>semi-bluff</b> bets a draw, so you can also win by hitting it. Mix your play so your bets are hard to read.</p>
 <ol><li>Play few starting hands.</li><li>Prefer raising to just calling.</li><li>Play more hands near the button.</li><li>Check pot odds before chasing a draw.</li><li>Bet your good hands.</li><li>Bluff rarely, mostly with draws.</li><li>Fold when beaten, however much you’ve paid.</li></ol></details>
 
+<h2>Going further</h2>
 <details><summary>A hand, thought through</summary>
 <h3>Preflop</h3><p>You are on the button with A♠ J♠ and raise to $6. The big blind calls. Pot: $13. A suited Ace in position is worth raising: it can win now or make a strong hand later.</p>
 <h3>Flop: K♠ 7♠ 2♦</h3><p>They check. You have a flush draw with an Ace, and no pair yet. You bet $7 as a semi-bluff: they may fold, and if they call you still have 9 flush outs. The three Aces might help too, but count them with caution.</p>
@@ -135,11 +148,13 @@ Turn: 52 − 2 − 4 = 46 unseen</code>
 <p>After each card, ask: what is the best possible hand now, and could their actions fit it?</p></details>
 <details><summary>Words players use</summary>
 <ul><li><b>Limp:</b> just call the big blind preflop.</li><li><b>3-bet:</b> raise a raise preflop.</li><li><b>Continuation bet:</b> the preflop raiser bets the flop.</li><li><b>Set:</b> three of a kind using your pocket pair.</li><li><b>Nuts:</b> the best possible hand.</li><li><b>Tight / loose:</b> plays few / many hands.</li><li><b>Passive / aggressive:</b> mostly calls / mostly bets and raises.</li><li><b>Tilt:</b> playing badly because you are upset.</li></ul></details>
-<details><summary>Practise and test yourself</summary>
-<p>Start with matchsticks or a free play-money game. Learn the rankings, then outs, then position.</p>
-<ol><li>You hold A♠ K♦; the board is A♥ 7♣ 7♦ 2♠ 9♥. Your best hand?</li><li>Pot $60, bet $30. Equity needed?</li><li>Flush draw on the flop. Chance on the next card?</li></ol>
-<details><summary>Show answers</summary><p>1. Two pair, Aces and sevens, King kicker. 2. 30 ÷ 120 = 25%. 3. 9 ÷ 47, about 19%.</p></details>
-<h3>Three new questions</h3><div id="gq"></div><div class="btns"><button id="gc" disabled>Check all three</button><button class="ghost" id="gn">New questions</button></div></details>
+
+</div>
+<div id="v-quiz" hidden>
+<h2>Test yourself</h2><section>
+<p>Type an answer in each box. Percentages may be out by 0.5, dollars by 1. Counts must be exact.</p>
+<div id="gq"></div><div class="btns"><button id="gc">Check all three</button><button class="ghost" id="gn">New questions</button></div></section>
+</div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
@@ -348,28 +363,46 @@ $('fi').onclick=()=>{const o=owe(0);$('fhint').textContent=`Against a random han
 <script>
 (()=>{
 let A;
-const rnd=n=>Math.random()*n|0;
+const rnd=n=>Math.random()*n|0,pick=a=>a[rnd(a.length)],pc=x=>x*100,f=x=>x.toFixed(1)+'%';
+const Q=(q,v,w,t=.5)=>({q,v,w:w+' = '+(t==.5?f(v):t?'$'+v.toFixed(2):v),t});
+const outs=()=>pick([4,6,8,9,12,15]),pot=()=>(4+rnd(20))*10;
+const pool=[
+ ()=>{const o=outs(),u=pick([47,46]);return Q(`You have ${o} outs on the ${u==47?'flop':'turn'}. Chance (%) the next card is one of them?`,pc(o/u),`${o} ÷ ${u}`)},
+ ()=>{const o=outs();return Q(`You have ${o} outs on the flop. Chance (%) of hitting at least one on the turn or river?`,pc(1-(47-o)/47*(46-o)/46),`1 − (${47-o}/47 × ${46-o}/46)`)},
+ ()=>{const p=pot(),x=Math.round(p*pick([.25,.5,.75,1]));return Q(`Pot $${p}, opponent bets $${x}. Equity (%) needed to call?`,pc(x/(p+2*x)),`${x} ÷ ${p+2*x}`)},
+ ()=>{const p=pot(),x=p/2,e=pick([20,30,40,50]);return Q(`Pot $${p}, bet $${x}, and you win ${e}% of the time. Expected value ($) of calling? Use − for a loss.`,e/100*(p+2*x)-x,`${e/100} × ${p+2*x} − ${x}`,1)},
+ ()=>{const p=pot(),x=Math.round(p*pick([.33,.5,1,2]));return Q(`You bluff $${x} into $${p}. How often (%) must they fold for you to break even?`,pc(x/(p+x)),`${x} ÷ ${p+x}`)},
+ ()=>{const k=rnd(3),n=4-k;return Q(`${k} of the four Queens are visible to you. How many ways can an opponent hold Q-Q?`,n*(n-1)/2,`ways to choose 2 from ${n}`,0)},
+ ()=>{const a=rnd(3),k=rnd(3);return Q(`You can see ${a} Aces and ${k} Kings. How many ways can an opponent hold A-K?`,(4-a)*(4-k),`${4-a} × ${4-k}`,0)},
+ ()=>pick([Q('Chance (%) your two starting cards are a pair?',pc(3/51),'3 ÷ 51'),Q('Chance (%) your two starting cards share a suit?',pc(12/51),'12 ÷ 51'),Q('Chance (%) of at least one Ace in your two starting cards?',pc(1-48/52*47/51),'1 − (48/52 × 47/51)')]),
+ ()=>Q('You hold a pocket pair. Chance (%) the flop has at least one more card of that rank?',pc(1-48/50*47/49*46/48),'1 − (48/50 × 47/49 × 46/48)'),
+ ()=>{const n=pick([2,3,4]);return Q(`You roll a fair die ${n} times. Chance (%) of at least one six?`,pc(1-(5/6)**n),`1 − (5/6)^${n}`)},
+ ()=>{const e=pick([60,70,80]),n=pick([2,3]);return Q(`You are ${e}% to win each of ${n} separate hands. Chance (%) of losing all of them?`,pc((1-e/100)**n),`${(1-e/100).toFixed(1)}^${n}`)}
+];
 function make(){
-  const want=rnd(7);let c;
-  do{const s=new Set();while(s.size<7)s.add(rnd(52));c=[...s]}while(cat(c)!==want);
-  const pot=(4+rnd(20))*10,bet=Math.round(pot*[.25,.5,.75,1][rnd(4)]);
-  const outs=[4,6,8,9,12,15][rnd(6)],u=rnd(2)?47:46;
-  A=[want,bet/(pot+2*bet)*100,outs/u*100];
-  $('gq').innerHTML=`<label for="g0">1. You hold ${txt(c[0])} ${txt(c[1])} and the board is ${c.slice(2).map(txt).join(' ')}. What is your best hand?</label><select id="g0"><option value="">Choose one</option>${NAMES.map((n,i)=>`<option value="${i}">${n}</option>`).join('')}</select><p id="a0"></p>
-  <label for="g1">2. The pot is $${pot} and your opponent bets $${bet}. What equity (%) do you need to call?</label><input id="g1" inputmode="decimal"><p id="a1"></p>
-  <label for="g2">3. You have ${outs} outs on the ${u==47?'flop':'turn'}. What is your chance (%) on the next card?</label><input id="g2" inputmode="decimal"><p id="a2"></p>`;
-  A.how=[NAMES[want],`${bet} ÷ ${pot+2*bet} = ${A[1].toFixed(1)}%`,`${outs} ÷ ${u} = ${A[2].toFixed(1)}%`];
-  $('gc').disabled=false;
+  const g=pool.slice().sort(()=>Math.random()-.5).slice(0,3);A=g.map(x=>x());
+  $('gq').innerHTML=A.map((q,i)=>`<label for="g${i}">${i+1}. ${q.q}</label><input id="g${i}" autocomplete="off"><p id="a${i}"></p>`).join('');
 }
 $('gn').onclick=make;
-$('gc').onclick=()=>{
-  for(let i=0;i<3;i++){
-    const v=$('g'+i).value.replace('%','').trim();
-    const ok=v!==''&&(i?Math.abs(v-A[i])<=.5:+v===A[0]);
-    $('a'+i).className=ok?'ok':'no';
-    $('a'+i).textContent=(ok?'✓ Correct: ':'✗ Answer: ')+A.how[i];
-  }
-};
+$('gc').onclick=()=>A.forEach((q,i)=>{
+  const v=$('g'+i).value.replace(/[%$\s]/g,'').replace('−','-');
+  const ok=v!==''&&Math.abs(v-q.v)<=q.t+1e-9;
+  $('a'+i).className=ok?'ok':'no';
+  $('a'+i).textContent=v===''?'Type an answer first.':(ok?'✓ Correct: ':'✗ Answer: ')+q.w;
+});
+make();
+})();
+</script>
+<script>
+(()=>{
+const V=['trainer','free','guide','quiz'];
+function view(){
+  const h=location.hash.slice(1),v=V.includes(h)?h:'trainer';
+  V.forEach(x=>document.getElementById('v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.getAttribute('href')=='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  scrollTo(0,0);
+}
+addEventListener('hashchange',view);view();
 })();
 </script>
 </body>
