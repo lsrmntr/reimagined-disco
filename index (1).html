@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pot odds and outs trainer</title>
+<meta name="claude:search" content="A Texas Hold’em pot odds and outs trainer. Watch an auto-playing tutorial, then get dealt hole cards and a flop, type your outs and break-even equity, and choose to call or fold. A blue felt card table with graded maths.">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;--bg:#e8eef0;--panel:#fff;--ink:#132830;--felt:#14536b;--feltink:#fff;--card:#fffdf8;--red:#c22f3d;--black:#17232b;--chip:#f2b632;--good:#176c43;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1b21;--panel:#172a33;--ink:#e6f0f3;--good:#63d59a;--red:#c22f3d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0d1b21;--panel:#172a33;--ink:#e6f0f3;--good:#63d59a;color-scheme:dark}
+*,*:before,*:after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:12px}
+h1{font:700 2rem/1.1 "Barlow Condensed",sans-serif;margin:4px 0 10px}
+.felt{background:var(--felt);color:var(--feltink);border-radius:120px/70px;border:6px solid #0b2f3e;padding:18px 8px;text-align:center}
+.row{display:flex;gap:6px;justify-content:center;margin:4px 0 10px}
+.c{background:var(--card);color:var(--black);width:clamp(48px,15vw,66px);aspect-ratio:5/7;border-radius:7px;display:grid;place-content:center;font:700 1.9rem/1 "Barlow Condensed",sans-serif}
+.c.r{color:#c22f3d}
+.money{font:700 1.5rem "Barlow Condensed",sans-serif;color:#f2b632}
+section{background:var(--panel);border-radius:12px;padding:14px;margin-top:12px}
+label{display:block;font-weight:700;margin-top:8px}
+input{width:100%;font:inherit;font-size:1.2rem;padding:10px;border-radius:8px;border:2px solid #6b8792;background:var(--bg);color:var(--ink)}
+button{font:700 1rem "Atkinson Hyperlegible",sans-serif;padding:12px;border-radius:8px;border:0;background:var(--chip);color:#17232b;cursor:pointer;min-height:44px}
+button:disabled{opacity:.35;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--chip);outline-offset:2px}
+.btns{display:flex;gap:8px;margin-top:10px}.btns>*{flex:1}
+.ghost{background:transparent;color:var(--ink);border:2px solid #6b8792}
+.ok{color:var(--good);font-weight:700}.no{color:#e0525f;font-weight:700}
+code{display:block;background:var(--bg);border-radius:8px;padding:8px;margin:6px 0;overflow-x:auto}
+#bar{height:5px;background:var(--chip);width:0;border-radius:3px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Pot odds and outs trainer</h1>
+<div class="felt">
+  <div>Flop</div><div class="row" id="flop"></div>
+  <div>Your hand</div><div class="row" id="hole"></div>
+  <div class="money" id="money"></div>
+</div>
+<section id="tut" aria-live="polite">
+  <div id="bar"></div>
+  <div id="step"></div>
+  <div class="btns"><button class="ghost" id="pause">Pause</button><button class="ghost" id="next">Next</button><button id="skip">Start practising</button></div>
+</section>
+<section id="play" hidden>
+  <div id="score">Hands graded: 0</div>
+  <label for="outs">Outs</label><input id="outs" inputmode="numeric" autocomplete="off">
+  <label for="eq">Break-even equity (%)</label><input id="eq" inputmode="decimal" autocomplete="off">
+  <div class="btns"><button id="check">Check my maths</button><button class="ghost" id="show">Show answer</button></div>
+  <div id="fb" aria-live="polite"></div>
+  <div class="btns"><button id="call" disabled>Call</button><button id="fold" disabled>Fold</button></div>
+  <div id="result" aria-live="polite"></div>
+  <div class="btns"><button class="ghost" id="deal">Deal next hand</button><button class="ghost" id="again">Replay tutorial</button></div>
+</section>
+<p><small>An out here is a turn card that gives you a straight or better using your cards. Assume that hand wins, anything less loses, and there is no further betting.</small></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const R='23456789TJQKA',S='♠♥♦♣',NAMES=['high card','a pair','two pair','three of a kind','a straight','a flush','a full house','four of a kind','a straight flush'];
+function cat(cs){
+  const rc=Array(13).fill(0),su=[[],[],[],[]];
+  cs.forEach(c=>{rc[c>>2]++;su[c&3].push(c>>2)});
+  const straight=rs=>{const s=new Set(rs);if(s.has(12))s.add(-1);for(let i=-1;i<9;i++)if([0,1,2,3,4].every(k=>s.has(i+k)))return true;return false};
+  const fl=su.find(a=>a.length>=5);
+  if(fl&&straight(fl))return 8;
+  const n=rc.slice().sort((a,b)=>b-a);
+  if(n[0]==4)return 7;
+  if(n[0]==3&&n[1]>=2)return 6;
+  if(fl)return 5;
+  if(straight(cs.map(c=>c>>2)))return 4;
+  if(n[0]==3)return 3;
+  return n[0]==2?(n[1]==2?2:1):0;
+}
+function outsOf(hole,flop){
+  const used=[...hole,...flop],o=[];
+  for(let c=0;c<52;c++){
+    if(used.includes(c))continue;
+    const k=cat([...used,c]);
+    if(k>=4&&k>cat([...flop,c]))o.push([c,k]);
+  }
+  return o;
+}
+const txt=c=>R[c>>2].replace('T','10')+S[c&3];
+const draw=(id,cs)=>$(id).innerHTML=cs.map(c=>`<div class="c${(c&3)==1||(c&3)==2?' r':''}">${txt(c)}</div>`).join('');
+const card=(r,s)=>R.indexOf(r)*4+s;
+function table(hole,flop,pot,bet){draw('hole',hole);draw('flop',flop);$('money').textContent=`Pot $${pot}, opponent bets $${bet}`}
+
+const steps=[
+ 'You hold <b>A♥ 7♥</b> and the flop shows two more hearts. One more heart gives you a flush.',
+ '<b>Count outs.</b> There are 13 hearts and you can see 4, so <b>9 outs</b> remain. If two draws share a card, count it once.',
+ '<b>Find your chance.</b> You have seen 5 cards, leaving 47.<code>outs ÷ 47 = 9 ÷ 47 = 19.1%</code>A quick estimate for one card is outs × 2.',
+ '<b>Price the call.</b> The $100 pot is the amount before the $50 bet. You risk $50 to win a final pot of $200.<code>bet ÷ (pot + bet + your call)\n= 50 ÷ (100 + 50 + 50) = 25%</code>',
+ '<b>Decide.</b> You win 19.1% of the time but need 25%, so <b>fold</b>. Call when your chance is at least the break-even figure.'
+];
+let i=0,t=0,paused=false,timer;
+function showStep(){t=0;$('step').innerHTML=`<p>${steps[i]}</p><small>Step ${i+1} of ${steps.length}</small>`}
+function tutorial(){
+  $('tut').hidden=false;$('play').hidden=true;i=0;paused=false;$('pause').textContent='Pause';
+  table([card('A',1),card('7',1)],[card('K',1),card('9',1),card('2',0)],100,50);showStep();
+  clearInterval(timer);
+  timer=setInterval(()=>{if(paused)return;t+=100;$('bar').style.width=Math.min(100,t/80)+'%';if(t>=8000){if(i<steps.length-1){i++;showStep()}}},100);
+}
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'};
+$('next').onclick=()=>{if(i<steps.length-1){i++;showStep()}else deal()};
+$('skip').onclick=()=>deal();
+$('again').onclick=tutorial;
+
+let H,graded=0,right=0;
+const pick=a=>a[Math.random()*a.length|0];
+function deal(){
+  clearInterval(timer);$('tut').hidden=true;$('play').hidden=false;
+  let hole,flop,o;
+  do{
+    const d=new Set();while(d.size<5)d.add(Math.random()*52|0);
+    const a=[...d];hole=a.slice(0,2);flop=a.slice(2);o=outsOf(hole,flop);
+  }while(cat([...hole,...flop])>=4||o.length<4);
+  const pot=pick([60,80,100,120,200,300]),bet=Math.round(pot*pick([.1,.25,.33,.5,.75,1]));
+  H={o,bet,pot,be:bet/(pot+2*bet)*100,first:true,solved:false};
+  table(hole,flop,pot,bet);
+  ['outs','eq'].forEach(k=>{$(k).value='';$(k).disabled=false});
+  $('check').disabled=$('show').disabled=false;$('call').disabled=$('fold').disabled=true;
+  $('fb').innerHTML=$('result').innerHTML='';
+}
+function explain(){
+  const by={};H.o.forEach(([c,k])=>(by[k]=by[k]||[]).push(txt(c)));
+  const n=H.o.length;
+  return Object.keys(by).map(k=>`<p>${by[k].length} make ${NAMES[k]}: ${by[k].join(' ')}</p>`).join('')+
+  `<p>Break-even equity = bet ÷ (pot + 2 × bet)</p><code>${H.bet} ÷ (${H.pot} + ${2*H.bet}) = ${H.be.toFixed(1)}%</code><p>Your chance on the turn = outs ÷ 47</p><code>${n} ÷ 47 = ${(n/47*100).toFixed(1)}% (quick estimate ${n*2}%)</code>`;
+}
+function score(ok){if(!H.first)return;H.first=false;graded++;if(ok)right++;$('score').textContent=`Hands graded: ${graded}. Correct first time: ${right}`}
+$('check').onclick=()=>{
+  const a=$('outs').value.trim(),b=$('eq').value.trim().replace('%','');
+  if(!a||!b||isNaN(a)||isNaN(b)){$('fb').innerHTML='<p class="no">Type a number in both boxes.</p>';return}
+  const okO=Number(a)===H.o.length,okE=Math.abs(Number(b)-H.be)<=.5;
+  score(okO&&okE);
+  const mark=(ok,l,hint)=>`<p class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${l} ${ok?'correct':'not right. '+hint}</p>`;
+  let h=mark(okO,'Outs',Number(a)>H.o.length?'Too high: check for cards counted twice.':'Too low: check every straight and flush card.')+
+    mark(okE,'Equity',`Divide the bet by pot + 2 × bet (within 0.5 points).`);
+  if(okO&&okE){h+=explain();H.solved=true;$('call').disabled=$('fold').disabled=false;$('check').disabled=$('show').disabled=true;$('outs').disabled=$('eq').disabled=true}
+  $('fb').innerHTML=h;
+};
+$('show').onclick=()=>{score(false);$('fb').innerHTML=`<p>Outs: <b>${H.o.length}</b>, break-even: <b>${H.be.toFixed(1)}%</b>. Type both in to unlock.</p>`+explain()};
+function decide(call){
+  const win=H.o.length/47*100,should=win>=H.be,ev=win/100*(H.pot+2*H.bet)-H.bet;
+  $('result').innerHTML=`<p class="${call===should?'ok':'no'}">${call===should?'Good decision.':'Wrong decision.'} ${should?'Call':'Fold'} is better: you have ${win.toFixed(1)}% and need ${H.be.toFixed(1)}%.</p><p>Average result of calling: ${ev<0?'−':'+'}$${Math.abs(ev).toFixed(2)}. Folding: $0.</p>`;
+  $('call').disabled=$('fold').disabled=true;
+}
+$('call').onclick=()=>decide(true);
+$('fold').onclick=()=>decide(false);
+['outs','eq'].forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('check').click()});
+tutorial();
+</script>
+</body>
+</html>
