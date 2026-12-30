@@ -84,7 +84,23 @@ details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8
 <p>Shortcut: outs × 2 for one card, × 4 for two (too generous with many outs). Use the two-card figure only if you won’t have to pay again.</p>
 <h3>Pot odds</h3><p>Needed equity (chance to win) = your call ÷ pot after you call. A $50 bet into $100: 50 ÷ 200 = 25%.</p>
 <h3>Expected value</h3><p>With 35% equity there, calling returns 0.35 × $200 = $70 on average for $50, a $20 gain, though you still lose 65% of the time.</p>
-<h3>Implied odds</h3><p>Chips you expect to win later can justify a slightly losing call. Don’t be too hopeful.</p></details>
+<h3>Implied odds</h3><p>Chips you expect to win later can justify a slightly losing call. Don’t be too hopeful.</p>
+<p>Example: $100 pot, $50 bet, 9 outs, one card to come. To break even you must collect 50 ÷ (9/47) = $261 in total when you hit. The pot gives $200, so you need about $61 more later.</p>
+
+<h3>Probability from scratch</h3><p>Chance = cards that help ÷ cards you haven’t seen. Cards your opponent holds still count as unseen, because you don’t know them.</p><code>Flop: 52 − 2 − 3 = 47 unseen
+Turn: 52 − 2 − 4 = 46 unseen</code>
+
+<h3>Two cards to come</h3><p>Find the chance of missing both times, then subtract from 1. With a flush draw:</p><code>1 − (38/47 × 37/46) = 35.0%</code><p>Don’t just add 19.1% and 19.6%. That counts hitting twice as two separate wins.</p>
+
+<h3>Percentages and odds</h3><p>Some players say odds “against”: misses to hits. A flush draw on the flop is 38 to 9, about 4.2 to 1. To convert back: 1 ÷ (4.2 + 1) = 19%.</p>
+
+<h3>Bluff and semi-bluff value</h3><p>Bet $50 into $100. If they fold 40% of the time and you can never win when called:</p><code>0.4 × 100 − 0.6 × 50 = +$10</code><p>Now they fold only 30%, but you have 35% equity when called:</p><code>0.3 × 100 + 0.7 × (0.35 × 200 − 50) = +$44</code>
+
+<h3>Counting combinations</h3><p>There are 1,326 possible starting hands. A particular pair, such as K-K, can be dealt 6 ways. Two different ranks, such as A-K, can be dealt 16 ways: 4 suited and 12 not.</p><p>So if an opponent holds K-K or A-K, A-K is 16 of 22 hands, about 73%. If an Ace and a King are on the table, recount: K-K has 3 ways and A-K has 3 × 3 = 9.</p>
+
+<h3>Useful numbers</h3><ul><li>A pocket pair flops three of a kind or better about 12% of the time.</li><li>Two different ranks pair at least one of them on the flop about 32% of the time.</li><li>Two suited cards flop a flush draw about 11% of the time, and a flush under 1%.</li></ul>
+
+<h3>Warnings</h3><ul><li><b>Dirty outs:</b> your card may also give an opponent a better hand, so count fewer.</li><li><b>Reverse implied odds:</b> hitting a weak hand can cost you more chips later.</li></ul></details>
 
 <details><summary>4. Position and opponents</summary>
 <p>Acting <b>last</b> is a big advantage. After the flop the button is best; early seats need stronger cards.</p>
