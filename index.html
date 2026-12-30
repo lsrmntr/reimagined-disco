@@ -21,7 +21,7 @@ h1{font:700 2rem/1.1 "Barlow Condensed",sans-serif;margin:4px 0 10px}
 .money{font:700 1.5rem "Barlow Condensed",sans-serif;color:#f2b632}
 section{background:var(--panel);border-radius:12px;padding:14px;margin-top:12px}
 label{display:block;font-weight:700;margin-top:8px}
-input{width:100%;font:inherit;font-size:1.2rem;padding:10px;border-radius:8px;border:2px solid #6b8792;background:var(--bg);color:var(--ink)}
+select,input{width:100%;font:inherit;font-size:1.2rem;padding:10px;border-radius:8px;border:2px solid #6b8792;background:var(--bg);color:var(--ink)}
 button{font:700 1rem "Atkinson Hyperlegible",sans-serif;padding:12px;border-radius:8px;border:0;background:var(--chip);color:#17232b;cursor:pointer;min-height:44px}
 button:disabled{opacity:.35;cursor:not-allowed}
 :focus-visible{outline:3px solid var(--chip);outline-offset:2px}
@@ -38,7 +38,7 @@ details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8
 <main>
 <h1>Pot odds and outs trainer</h1>
 <div class="felt">
-  <div>Flop</div><div class="row" id="flop"></div>
+  <div>Board</div><div class="row" id="flop"></div>
   <div>Your hand</div><div class="row" id="hole"></div>
   <div class="money" id="money"></div>
 </div>
@@ -48,16 +48,21 @@ details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8
   <div class="btns"><button class="ghost" id="pause">Pause</button><button class="ghost" id="next">Next</button><button id="skip">Start practising</button></div>
 </section>
 <section id="play" hidden>
-  <div id="score">Hands graded: 0</div>
+  <label for="level">Level</label><select id="level"><option value="1">1. Flop only</option><option value="2">2. Flop and turn, with your chance</option><option value="3">3. Add expected value and all-ins</option></select>
+  <div id="score">Questions graded: 0</div>
+  <p id="stage"></p>
   <label for="outs">Outs</label><input id="outs" inputmode="numeric" autocomplete="off">
+  <div id="wp"><label for="p" id="pl"></label><input id="p" inputmode="decimal" autocomplete="off"></div>
   <label for="eq">Break-even equity (%)</label><input id="eq" inputmode="decimal" autocomplete="off">
+  <div id="wev"><label for="ev">Expected value of calling ($, use − for a loss)</label><input id="ev" autocomplete="off"></div>
   <div class="btns"><button id="check">Check my maths</button><button class="ghost" id="show">Show answer</button></div>
   <div id="fb" aria-live="polite"></div>
   <div class="btns"><button id="call" disabled>Call</button><button id="fold" disabled>Fold</button></div>
   <div id="result" aria-live="polite"></div>
+  <div class="btns" id="wgo" hidden><button id="go">Deal the turn</button></div>
   <div class="btns"><button class="ghost" id="deal">Deal next hand</button><button class="ghost" id="again">Replay tutorial</button></div>
 </section>
-<p><small>An out here is a turn card that gives you a straight or better using your cards. Assume that hand wins, anything less loses, and there is no further betting.</small></p>
+<p><small>An out is a next card that gives you a straight or better using your cards. Assume that hand wins and anything less loses. Judge each bet as if no more betting follows. For all-ins, count only your direct outs, not two-card combinations.</small></p>
 <h2>Learn the game in five layers</h2>
 <p>Poker is making decisions when you can’t see everything. Aim to make choices that gain chips over hundreds of hands, not to win every one.</p>
 
@@ -151,47 +156,76 @@ $('deal').onclick=()=>deal();
 
 let H,graded=0,right=0;
 const pick=a=>a[Math.random()*a.length|0];
+const IDS=['outs','p','eq','ev'];
+const made=(hole,b)=>{const k=cat([...hole,...b]);return k>=4&&k>cat(b)};
 function deal(){
   clearInterval(timer);$('tut').hidden=true;$('play').hidden=false;
-  let hole,flop,o;
+  const lv=+$('level').value;let d,hole,board;
   do{
-    const d=new Set();while(d.size<5)d.add(Math.random()*52|0);
-    const a=[...d];hole=a.slice(0,2);flop=a.slice(2);o=outsOf(hole,flop);
-  }while(cat([...hole,...flop])>=4||o.length<4);
-  const pot=pick([60,80,100,120,200,300]),bet=Math.round(pot*pick([.1,.25,.33,.5,.75,1]));
-  H={o,bet,pot,be:bet/(pot+2*bet)*100,first:true,solved:false};
-  table(hole,flop,pot,bet);
-  ['outs','eq'].forEach(k=>{$(k).value='';$(k).disabled=false});
+    d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+    hole=d.slice(0,2);board=d.slice(2,5);
+  }while(cat([...hole,...board])>=4||outsOf(hole,board).length<4);
+  const pot=pick(lv==1?[60,80,100,200]:[70,90,130,170,240,350]);
+  H={lv,d,hole,board,pot,allin:lv==3&&Math.random()<.35};
+  street();
+}
+function street(){
+  const {pot,board,allin,lv}=H;
+  const bet=Math.round(pot*(allin?pick([.5,.75,1,1.5]):pick([.15,.25,.33,.5,.75,1])));
+  const o=outsOf(H.hole,board),n=o.length,u=50-board.length;
+  const win=allin?1-(u-n)/u*(u-1-n)/(u-1):n/u;
+  Object.assign(H,{bet,o,u,win,p:win*100,be:bet/(pot+2*bet)*100,ev:win*(pot+2*bet)-bet,first:true});
+  table(H.hole,board,pot,bet);
+  $('stage').innerHTML=`<b>${board.length==3?'Flop':'Turn'}.</b> ${allin?'Your opponent is all-in: calling shows you both remaining cards.':'Calling shows you the next card.'}`;
+  $('pl').textContent=allin?'Your chance by the river (%)':'Your chance on the next card (%)';
+  $('wp').hidden=lv<2;$('wev').hidden=lv<3;$('wgo').hidden=true;
+  IDS.forEach(k=>{$(k).value='';$(k).disabled=false});
   $('check').disabled=$('show').disabled=false;$('call').disabled=$('fold').disabled=true;
   $('fb').innerHTML=$('result').innerHTML='';
 }
+const need=()=>IDS.filter(k=>k=='p'?H.lv>1:k=='ev'?H.lv>2:true);
+const truth=()=>({outs:H.o.length,p:H.p,eq:H.be,ev:H.ev});
+const money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2);
 function explain(){
   const by={};H.o.forEach(([c,k])=>(by[k]=by[k]||[]).push(txt(c)));
-  const n=H.o.length;
-  return Object.keys(by).map(k=>`<p>${by[k].length} make ${NAMES[k]}: ${by[k].join(' ')}</p>`).join('')+
-  `<p>Break-even equity = bet ÷ (pot + 2 × bet)</p><code>${H.bet} ÷ (${H.pot} + ${2*H.bet}) = ${H.be.toFixed(1)}%</code><p>Your chance on the turn = outs ÷ 47</p><code>${n} ÷ 47 = ${(n/47*100).toFixed(1)}% (quick estimate ${n*2}%)</code>`;
+  const n=H.o.length,u=H.u,T=H.pot+2*H.bet;
+  let h=Object.keys(by).map(k=>`<p>${by[k].length} make ${NAMES[k]}: ${by[k].join(' ')}</p>`).join('');
+  h+=`<p>Break-even = bet ÷ (pot + 2 × bet)</p><code>${H.bet} ÷ ${T} = ${H.be.toFixed(1)}%</code>`;
+  h+=H.allin?`<p>Chance by river = 1 − chance of missing twice</p><code>1 − (${u-n}/${u}) × (${u-1-n}/${u-1}) = ${H.p.toFixed(1)}%</code>`:`<p>Chance on next card = outs ÷ unseen</p><code>${n} ÷ ${u} = ${H.p.toFixed(1)}%</code>`;
+  if(H.lv>2)h+=`<p>Expected value = chance × final pot − your call</p><code>${H.win.toFixed(3)} × ${T} − ${H.bet} = ${money(H.ev)}</code>`;
+  return h;
 }
-function score(ok){if(!H.first)return;H.first=false;graded++;if(ok)right++;$('score').textContent=`Hands graded: ${graded}. Correct first time: ${right}`}
+function score(ok){if(!H.first)return;H.first=false;graded++;if(ok)right++;$('score').textContent=`Questions graded: ${graded}. Correct first time: ${right}`}
 $('check').onclick=()=>{
-  const a=$('outs').value.trim(),b=$('eq').value.trim().replace('%','');
-  if(!a||!b||isNaN(a)||isNaN(b)){$('fb').innerHTML='<p class="no">Type a number in both boxes.</p>';return}
-  const okO=Number(a)===H.o.length,okE=Math.abs(Number(b)-H.be)<=.5;
-  score(okO&&okE);
-  const mark=(ok,l,hint)=>`<p class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${l} ${ok?'correct':'not right. '+hint}</p>`;
-  let h=mark(okO,'Outs',Number(a)>H.o.length?'Too high: check for cards counted twice.':'Too low: check every straight and flush card.')+
-    mark(okE,'Equity',`Divide the bet by pot + 2 × bet (within 0.5 points).`);
-  if(okO&&okE){h+=explain();H.solved=true;$('call').disabled=$('fold').disabled=false;$('check').disabled=$('show').disabled=true;$('outs').disabled=$('eq').disabled=true}
+  const t=truth(),tol={outs:0,p:.5,eq:.5,ev:1},name={outs:'Outs',p:'Your chance',eq:'Break-even',ev:'Expected value'};
+  const v={};for(const k of need()){const x=$(k).value.replace(/[%$\s]/g,'').replace('−','-');if(x===''||isNaN(x)){$('fb').innerHTML='<p class="no">Type a number in every box.</p>';return}v[k]=+x}
+  let all=true,h='';
+  for(const k of need()){const ok=Math.abs(v[k]-t[k])<=tol[k];all=all&&ok;h+=`<p class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${name[k]} ${ok?'correct':'not right'}</p>`}
+  score(all);
+  if(all){h+=explain();$('call').disabled=$('fold').disabled=false;$('check').disabled=$('show').disabled=true;IDS.forEach(k=>$(k).disabled=true)}
   $('fb').innerHTML=h;
 };
-$('show').onclick=()=>{score(false);$('fb').innerHTML=`<p>Outs: <b>${H.o.length}</b>, break-even: <b>${H.be.toFixed(1)}%</b>. Type both in to unlock.</p>`+explain()};
-function decide(call){
-  const win=H.o.length/47*100,should=win>=H.be,ev=win/100*(H.pot+2*H.bet)-H.bet;
-  $('result').innerHTML=`<p class="${call===should?'ok':'no'}">${call===should?'Good decision.':'Wrong decision.'} ${should?'Call':'Fold'} is better: you have ${win.toFixed(1)}% and need ${H.be.toFixed(1)}%.</p><p>Average result of calling: ${ev<0?'−':'+'}$${Math.abs(ev).toFixed(2)}. Folding: $0.</p>`;
-  $('call').disabled=$('fold').disabled=true;
+$('show').onclick=()=>{score(false);const t=truth();$('fb').innerHTML=`<p>Outs ${t.outs}${H.lv>1?`, chance ${t.p.toFixed(1)}%`:''}, break-even ${t.eq.toFixed(1)}%${H.lv>2?`, expected value ${money(t.ev)}`:''}. Type them in to unlock.</p>`+explain()};
+function runout(){
+  const b=H.d.slice(2,7);table(H.hole,b,H.pot,H.bet);$('money').textContent='Hand over';
+  return made(H.hole,b)?'You made your hand by the river.':'You missed by the river.';
 }
+function decide(call){
+  const should=H.ev>=0;
+  let h=`<p class="${call===should?'ok':'no'}">${call===should?'Good decision.':'Wrong decision.'} ${should?'Call':'Fold'} is better: you have ${H.p.toFixed(1)}% and need ${H.be.toFixed(1)}%.</p>`;
+  $('call').disabled=$('fold').disabled=true;
+  if(call&&H.lv>1&&!H.allin&&H.board.length==3){H.pot+=2*H.bet;$('wgo').hidden=false}
+  else h+=`<p>${runout()} One result doesn’t change whether the decision was right.</p>`;
+  $('result').innerHTML=h;
+}
+$('go').onclick=()=>{
+  H.board=H.d.slice(2,6);$('wgo').hidden=true;
+  if(made(H.hole,H.board)){$('result').innerHTML=`<p class="ok">The turn made your hand. ${runout()}</p>`}else street();
+};
 $('call').onclick=()=>decide(true);
 $('fold').onclick=()=>decide(false);
-['outs','eq'].forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('check').click()});
+$('level').onchange=()=>deal();
+IDS.forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('check').click()});
 tutorial();
 </script>
 </body>
