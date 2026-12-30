@@ -31,6 +31,7 @@ button:disabled{opacity:.35;cursor:not-allowed}
 code{display:block;background:var(--bg);border-radius:8px;padding:8px;margin:6px 0;overflow-x:auto}
 #bar{height:5px;background:var(--chip);width:0;border-radius:3px}
 [hidden]{display:none!important}
+details{background:var(--panel);border-radius:12px;padding:4px 14px;margin-top:8px}summary{font-weight:700;padding:10px 0;cursor:pointer}h2{font:700 1.5rem "Barlow Condensed",sans-serif;margin:20px 0 0}h3{font-size:1rem;margin:14px 0 4px}.w{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:.9rem}td,th{border-bottom:1px solid #6b879266;padding:6px 8px 6px 0;text-align:left;vertical-align:top}ul,ol{padding-left:1.2rem}
 </style>
 </head>
 <body>
@@ -57,6 +58,44 @@ code{display:block;background:var(--bg);border-radius:8px;padding:8px;margin:6px
   <div class="btns"><button class="ghost" id="deal">Deal next hand</button><button class="ghost" id="again">Replay tutorial</button></div>
 </section>
 <p><small>An out here is a turn card that gives you a straight or better using your cards. Assume that hand wins, anything less loses, and there is no further betting.</small></p>
+<h2>Learn the game in five layers</h2>
+<p>Poker is making decisions when you can’t see everything. Aim to make choices that gain chips over hundreds of hands, not to win every one.</p>
+
+<details><summary>1. The rules</summary>
+<p>2 to about 10 players, one 52-card deck. The <b>button</b> marks the nominal dealer and moves left each hand. The player to its left pays the <b>small blind</b>, the next pays the <b>big blind</b>. With two players, the button pays the small blind.</p>
+<ol><li><b>Preflop:</b> two secret cards each, then betting.</li><li><b>Flop:</b> three shared cards, then betting.</li><li><b>Turn:</b> a fourth card, then betting.</li><li><b>River:</b> a fifth card, then the last betting.</li><li><b>Showdown:</b> remaining players compare hands.</li></ol>
+<h3>Your choices</h3>
+<ul><li><b>Check:</b> stay in free, when you owe nothing.</li><li><b>Bet:</b> put in the first chips of a round.</li><li><b>Call:</b> match the bet.</li><li><b>Raise:</b> increase the bet.</li><li><b>Fold:</b> give up the hand.</li></ul>
+<p>Play goes clockwise: preflop from the left of the big blind, later from the first player left of the button. A round ends when everyone still in has acted and matched. An <b>all-in</b> player can only win the part of the pot they matched. If everyone else folds, you win without showing.</p></details>
+
+<details><summary>2. Which hand wins</summary>
+<p>Make the best five from your two cards and the five shared ones. Strongest first:</p>
+<div class="w"><table><tr><th>Hand</th><th>Example</th></tr><tr><td>Straight flush</td><td>5♠ 6♠ 7♠ 8♠ 9♠</td></tr><tr><td>Four of a kind</td><td>Q♠ Q♥ Q♦ Q♣ 3♠</td></tr><tr><td>Full house</td><td>8♠ 8♥ 8♦ K♣ K♠</td></tr><tr><td>Flush (one suit)</td><td>A♥ J♥ 8♥ 5♥ 2♥</td></tr><tr><td>Straight (in a row)</td><td>4♣ 5♦ 6♠ 7♥ 8♣</td></tr><tr><td>Three of a kind</td><td>7♠ 7♥ 7♦ K♣ 2♠</td></tr><tr><td>Two pair</td><td>J♠ J♥ 4♦ 4♣ A♠</td></tr><tr><td>One pair</td><td>10♠ 10♥ A♦ 7♣ 3♠</td></tr><tr><td>High card</td><td>A♠ J♥ 8♦ 5♣ 2♠</td></tr></table></div>
+<p>A 10-to-Ace straight flush is a royal flush. Higher ranks win; spare cards (<b>kickers</b>) break ties if they make the best five. Suits never break ties. An Ace is high or low in a straight, but Q-K-A-2-3 doesn’t count.</p></details>
+
+<details><summary>3. The maths</summary>
+<p>An <b>out</b> is an unseen card that improves you to a likely winning hand. After the flop, 47 cards are unseen.</p>
+<div class="w"><table><tr><th>Draw</th><th>Outs</th><th>Next card</th><th>By river</th></tr><tr><td>Flush</td><td>9</td><td>19.1%</td><td>35.0%</td></tr><tr><td>Open-ended straight</td><td>8</td><td>17.0%</td><td>31.5%</td></tr><tr><td>Two higher cards</td><td>6</td><td>12.8%</td><td>24.1%</td></tr><tr><td>Inside straight</td><td>4</td><td>8.5%</td><td>16.5%</td></tr></table></div>
+<p>Shortcut: outs × 2 for one card, × 4 for two (too generous with many outs). Use the two-card figure only if you won’t have to pay again.</p>
+<h3>Pot odds</h3><p>Needed equity (chance to win) = your call ÷ pot after you call. A $50 bet into $100: 50 ÷ 200 = 25%.</p>
+<h3>Expected value</h3><p>With 35% equity there, calling returns 0.35 × $200 = $70 on average for $50, a $20 gain, though you still lose 65% of the time.</p>
+<h3>Implied odds</h3><p>Chips you expect to win later can justify a slightly losing call. Don’t be too hopeful.</p></details>
+
+<details><summary>4. Position and opponents</summary>
+<p>Acting <b>last</b> is a big advantage. After the flop the button is best; early seats need stronger cards.</p>
+<ul><li><b>Very strong</b> (A-A, K-K, Q-Q, A-K): raise from any seat.</li><li><b>Good</b> (J-J, 10-10, A-Q, suited A-J and K-Q): usually raise, be careful against big raises.</li><li><b>Playable late</b> (small pairs, suited 8-9 and A-5, K-J): play when few are left to act.</li><li><b>Weak</b> (7-2, 9-3, J-4): fold.</li></ul>
+<p>Think in <b>ranges</b>: list the hands an opponent could have and narrow it with each action.</p>
+<ul><li><b>Calls everything:</b> don’t bluff, bet good hands.</li><li><b>Very cautious:</b> bluff more, believe their big bets.</li><li><b>Very aggressive:</b> wait for decent hands and let them bet.</li></ul></details>
+
+<details><summary>5. Strategy and bluffing</summary>
+<p>Bet for <b>value</b> (worse hands call) or as a <b>bluff</b> (better hands fold). Otherwise, usually check.</p>
+<p>A pure bluff must work more often than bet ÷ (pot + bet): 33% for a half-pot bet, 50% for a pot-sized one. A <b>semi-bluff</b> bets a draw, so you can also win by hitting it. Mix your play so your bets are hard to read.</p>
+<ol><li>Play few starting hands.</li><li>Prefer raising to just calling.</li><li>Play more hands near the button.</li><li>Check pot odds before chasing a draw.</li><li>Bet your good hands.</li><li>Bluff rarely, mostly with draws.</li><li>Fold when beaten, however much you’ve paid.</li></ol></details>
+
+<details><summary>Practise and test yourself</summary>
+<p>Start with matchsticks or a free play-money game. Learn the rankings, then outs, then position.</p>
+<ol><li>You hold A♠ K♦; the board is A♥ 7♣ 7♦ 2♠ 9♥. Your best hand?</li><li>Pot $60, bet $30. Equity needed?</li><li>Flush draw on the flop. Chance on the next card?</li></ol>
+<details><summary>Show answers</summary><p>1. Two pair, Aces and sevens, King kicker. 2. 30 ÷ 120 = 25%. 3. 9 ÷ 47, about 19%.</p></details></details>
 </main>
 <script>
 const $=id=>document.getElementById(id);
