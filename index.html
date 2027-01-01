@@ -56,18 +56,23 @@ code{white-space:pre-wrap}
   <div class="btns"><button class="ghost" id="pause">Pause</button><button class="ghost" id="next">Next</button><button id="skip">Start practising</button></div>
 </section>
 <section id="play" hidden>
-  <label for="level">Level</label><select id="level"><option value="1">1. Flop only</option><option value="2">2. Flop and turn, with your chance</option><option value="3">3. Add expected value and all-ins</option></select>
+  <label for="level">Level</label><select id="level"><option value="1">1. Outs and break-even (25s)</option><option value="2">2. Add your chance (25s)</option><option value="3">3. Add the turn (25s)</option><option value="4">4. Add expected value (35s)</option><option value="5">5. Add all-ins (30s)</option><option value="6">6. Awkward numbers and overbets (25s)</option><option value="7">7. Add implied odds (35s)</option><option value="8">8. Add dirty outs (30s)</option><option value="9">9. Add bluff maths (25s)</option><option value="10">10. Bluff-catching with ranges (40s)</option><option value="11">11. Unexploitable play (40s)</option><option value="12">12. Semi-bluff value (40s)</option><option value="13">13. Two-street bluff (50s)</option><option value="14">14. Bayes: reading a bet (50s)</option><option value="15">15. Break-even semi-bluff (40s)</option></select>
+  <div class="money" id="clock" style="color:var(--ink)"></div>
   <div id="score">Questions graded: 0</div>
-  <p id="stage"></p>
+  <div id="std"><p id="stage"></p>
   <label for="outs">Outs</label><input id="outs" inputmode="numeric" autocomplete="off">
   <div id="wp"><label for="p" id="pl"></label><input id="p" inputmode="decimal" autocomplete="off"></div>
   <label for="eq">Break-even equity (%)</label><input id="eq" inputmode="decimal" autocomplete="off">
   <div id="wev"><label for="ev">Expected value of calling ($, use − for a loss)</label><input id="ev" autocomplete="off"></div>
+  <div id="wimp"><label for="imp">Extra $ you must win later to break even (0 if none)</label><input id="imp" inputmode="decimal" autocomplete="off"></div>
+  <div id="wbl"><label for="bl">If you bet that amount as a pure bluff instead, folds needed (%)</label><input id="bl" inputmode="decimal" autocomplete="off"></div>
   <div class="btns"><button id="check">Check my maths</button><button class="ghost" id="show">Show answer</button></div>
   <div id="fb" aria-live="polite"></div>
   <div class="btns"><button id="call" disabled>Call</button><button id="fold" disabled>Fold</button></div>
   <div id="result" aria-live="polite"></div>
   <div class="btns" id="wgo" hidden><button id="go">Deal the turn</button></div>
+  </div>
+  <div id="adv" hidden><p id="aq"></p><div id="ain"></div><div class="btns"><button id="ac">Check my maths</button><button class="ghost" id="as">Show answer</button></div><div id="afb" aria-live="polite"></div></div>
   <div class="btns"><button class="ghost" id="deal">Deal next hand</button><button class="ghost" id="again">Replay tutorial</button></div>
 </section>
 <p><small>An out is a next card that gives you a straight or better using your cards. Assume that hand wins and anything less loses. Judge each bet as if no more betting follows. For all-ins, count only your direct outs, not two-card combinations.</small></p>
@@ -205,61 +210,119 @@ function tutorial(){
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Play':'Pause'};
 $('next').onclick=()=>{if(i<steps.length-1){i++;showStep()}else deal()};
 $('skip').onclick=()=>deal();
-$('again').onclick=tutorial;
+$('again').onclick=()=>{clearInterval(clock);tutorial()};
 $('deal').onclick=()=>deal();
 
-let H,graded=0,right=0;
-const pick=a=>a[Math.random()*a.length|0];
-const IDS=['outs','p','eq','ev'];
+let H,graded=0,right=0,streak=0,up=false,clock;
+const pick=a=>a[Math.random()*a.length|0],rnd=n=>Math.random()*n|0;
+const IDS=['outs','p','eq','ev','imp','bl'],SECS=[25,25,25,35,30,25,35,30,25];
 const made=(hole,b)=>{const k=cat([...hole,...b]);return k>=4&&k>cat(b)};
 function deal(){
   clearInterval(timer);$('tut').hidden=true;$('play').hidden=false;
+  if(up){$('level').value=String(+$('level').value+1);up=false}
   const lv=+$('level').value;let d,hole,board;
+  $('std').hidden=lv>9;$('adv').hidden=lv<10;document.querySelector('#v-trainer .felt').hidden=lv>9;
+  if(lv>9)return advanced(lv);
   do{
-    d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}
+    d=[...Array(52).keys()];for(let i=51;i>0;i--){const j=rnd(i+1);[d[i],d[j]]=[d[j],d[i]]}
     hole=d.slice(0,2);board=d.slice(2,5);
   }while(cat([...hole,...board])>=4||outsOf(hole,board).length<4);
-  const pot=pick(lv==1?[60,80,100,200]:[70,90,130,170,240,350]);
-  H={lv,d,hole,board,pot,allin:lv==3&&Math.random()<.35};
+  const pot=lv>=6?37+rnd(360):pick([60,80,100,120,200]);
+  H={lv,d,hole,board,pot,allin:lv>=5&&Math.random()<.3};
   street();
 }
 function street(){
   const {pot,board,allin,lv}=H;
-  const bet=Math.round(pot*(allin?pick([.5,.75,1,1.5]):pick([.15,.25,.33,.5,.75,1])));
-  const o=outsOf(H.hole,board),n=o.length,u=50-board.length;
-  const win=allin?1-(u-n)/u*(u-1-n)/(u-1):n/u;
-  Object.assign(H,{bet,o,u,win,p:win*100,be:bet/(pot+2*bet)*100,ev:win*(pot+2*bet)-bet,first:true});
+  const bet=Math.round(pot*pick(lv>=6?[.2,.4,.6,.7,1.25,1.5,2]:[.25,.33,.5,.75,1]));
+  const o=outsOf(H.hole,board),u=50-board.length;
+  const dirty=lv>=8?Math.max(0,Math.min(o.length-2,1+rnd(2))):0,n=o.length-dirty;
+  const win=allin?1-(u-n)/u*(u-1-n)/(u-1):n/u,T=pot+2*bet;
+  Object.assign(H,{bet,o,u,n,dirty,win,T,p:win*100,be:bet/T*100,ev:win*T-bet,imp:Math.max(0,bet/win-T),bl:bet/(pot+bet)*100,first:true,left:SECS[lv-1]});
   table(H.hole,board,pot,bet);
-  $('stage').innerHTML=`<b>${board.length==3?'Flop':'Turn'}.</b> ${allin?'Your opponent is all-in: calling shows you both remaining cards.':'Calling shows you the next card.'}`;
+  $('stage').innerHTML=`<b>Level ${lv}, ${board.length==3?'flop':'turn'}.</b> ${allin?'Opponent is all-in: you will see all remaining cards.':'Calling shows you the next card.'}${dirty?` <b>${dirty} of your outs are dirty</b> (they give your opponent a better hand), so do not count them.`:''}`;
   $('pl').textContent=allin?'Your chance by the river (%)':'Your chance on the next card (%)';
-  $('wp').hidden=lv<2;$('wev').hidden=lv<3;$('wgo').hidden=true;
+  $('wp').hidden=lv<2;$('wev').hidden=lv<4;$('wimp').hidden=lv<7||allin;$('wbl').hidden=lv<9;$('wgo').hidden=true;
   IDS.forEach(k=>{$(k).value='';$(k).disabled=false});
   $('check').disabled=$('show').disabled=false;$('call').disabled=$('fold').disabled=true;
   $('fb').innerHTML=$('result').innerHTML='';
+  clearInterval(clock);tick(0);clock=setInterval(()=>{if(!$('play').hidden&&!$('v-trainer').hidden)tick(1)},1000);
 }
-const need=()=>IDS.filter(k=>k=='p'?H.lv>1:k=='ev'?H.lv>2:true);
-const truth=()=>({outs:H.o.length,p:H.p,eq:H.be,ev:H.ev});
+function advanced(lv){
+  const r=(a,b)=>a+rnd(b-a+1),P=r(6,40)*10,X=Math.round(P*pick([.5,.75,1,1.5]));
+  let q,f,w;
+  if(lv==10){const V=r(6,24),B=r(3,14),e=B/(V+B),T=P+2*X;q=`Pot $${P}, river bet $${X}. Their range has ${V} value combos that beat you and ${B} bluffs that you beat.`;
+    f=[['Your equity (%)',e*100],['Break-even equity (%)',X/T*100],['EV of calling ($)',e*T-X,'$']];w=[`${B} ÷ ${V+B}`,`${X} ÷ ${T}`,`equity × ${T} − ${X}`]}
+  if(lv==11){const N=r(20,60),V=r(8,30),m=P/(P+X);q=`Pot $${P}, bet $${X}. Defending: you hold ${N} combos. Attacking: you have ${V} value combos. Make each side impossible to exploit.`;
+    f=[['Minimum share to keep playing (%)',m*100],['Combos you keep',m*N,'n'],['Bluff combos to add when betting',V*X/(P+X),'n']];w=[`${P} ÷ ${P+X}`,`${N} × ${m.toFixed(3)}`,`${V} × ${X} ÷ ${P+X}`]}
+  if(lv==12){const e=pick([.2,.25,.3,.35]),F=pick([.2,.3,.4,.5]),C=e*(P+2*X)-X;q=`Pot $${P}. You bet $${X} on a draw. They fold ${F*100}% of the time. If called, you win ${e*100}%.`;
+    f=[['EV when called ($)',C,'$'],['Total EV of betting ($)',F*P+(1-F)*C,'$']];w=[`${e} × ${P+2*X} − ${X}`,`${F} × ${P} + ${(1-F).toFixed(1)} × EV when called`]}
+  if(lv==13){const a=pick([.3,.4,.5]),b=pick([.4,.5,.6]),Y=P;q=`Pot $${P}. You bluff $${X} on the turn; they fold ${a*100}%. If called, you bluff $${Y} on the river; they fold ${b*100}%. A call at the end always beats you.`;
+    f=[['Chance they fold at some point (%)',(1-(1-a)*(1-b))*100],['EV of the whole plan ($)',a*P+(1-a)*(b*(P+X)-(1-b)*(X+Y)),'$']];w=[`1 − ${(1-a).toFixed(1)} × ${(1-b).toFixed(1)}`,`${a} × ${P} + ${(1-a).toFixed(1)} × [${b} × ${P+X} − ${(1-b).toFixed(1)} × ${X+Y}]`]}
+  if(lv==14){const p=pick([.2,.3,.4]),a=pick([.7,.8,.9]),b=pick([.1,.2,.3]),z=p*a/(p*a+(1-p)*b),T=P+2*X;q=`They hold a strong hand ${p*100}% of the time. They bet strong hands ${a*100}% and weak hands ${b*100}%. Now they bet $${X} into $${P}. You beat only the weak hands.`;
+    f=[['Chance they are strong, given the bet (%)',z*100],['EV of calling ($)',(1-z)*T-X,'$']];w=[`(${p} × ${a}) ÷ (${p} × ${a} + ${(1-p).toFixed(1)} × ${b})`,`(1 − chance strong) × ${T} − ${X}`]}
+  if(lv==15){const e=pick([.15,.2,.25]),B=pick([Math.round(P*.75),P]),C=e*(P+2*B)-B;q=`Pot $${P}. You bet $${B} on a draw that wins ${e*100}% when called. How often must they fold for the bet to break even?`;
+    f=[['EV when called ($)',C,'$'],['Folds needed (%)',-C/(P-C)*100]];w=[`${e} × ${P+2*B} − ${B}`,`solve F × ${P} + (1 − F) × EV when called = 0`]}
+  H={lv,adv:true,first:true,left:[40,40,40,50,50,40][lv-10],f,w,P};
+  $('aq').innerHTML=`<b>Level ${lv}.</b> ${q}`;
+  $('ain').innerHTML=f.map((x,i)=>`<label for="x${i}">${x[0]}</label><input id="x${i}" autocomplete="off">`).join('');
+  $('afb').innerHTML='';$('ac').disabled=$('as').disabled=false;
+  clearInterval(clock);tick(0);clock=setInterval(()=>{if(!$('play').hidden&&!$('v-trainer').hidden)tick(1)},1000);
+}
+const show1=x=>x[2]=='$'?money(x[1]):x[2]=='n'?x[1].toFixed(1):x[1].toFixed(1)+'%';
+function advDone(msg){
+  clearInterval(clock);$('ac').disabled=$('as').disabled=true;
+  $('afb').innerHTML=msg+H.f.map((x,i)=>`<p>${x[0]}: <b>${show1(x)}</b></p><code>${H.w[i]}</code>`).join('');
+}
+$('as').onclick=()=>{score(false);advDone('<p class="no">Answers shown.</p>')};
+$('ac').onclick=()=>{
+  const v=H.f.map((x,i)=>$('x'+i).value.replace(/[%$\s]/g,'').replace('−','-'));
+  if(v.some(x=>x===''||isNaN(x))){$('afb').innerHTML='<p class="no">Type a number in every box.</p>';return}
+  const ok=H.f.map((x,i)=>Math.abs(v[i]-x[1])<=(x[2]=='$'?Math.max(1,H.P*.01):1));
+  const all=ok.every(Boolean);score(all);
+  if(all)advDone('<p class="ok">✓ All correct.</p>');
+  else $('afb').innerHTML=ok.map((o,i)=>`<p class="${o?'ok':'no'}">${o?'✓':'✗'} ${H.f[i][0]}</p>`).join('');
+};
+function tick(x){
+  H.left-=x;$('clock').textContent=`Time left: ${H.left}s`;
+  if(H.left<=0){if(H.adv){score(false);advDone('<p class="no">Time is up.</p>');return}reveal('Time is up.');IDS.forEach(k=>$(k).disabled=true);$('check').disabled=$('show').disabled=true}
+}
+const need=()=>IDS.filter(k=>({p:H.lv>1,ev:H.lv>3,imp:H.lv>6&&!H.allin,bl:H.lv>8})[k]!==false);
+const truth=()=>({outs:H.n,p:H.p,eq:H.be,ev:H.ev,imp:H.imp,bl:H.bl});
+const tol=()=>{const t=H.lv<4?2:H.lv<7?1.5:1;return{outs:0,p:t,eq:t,ev:Math.max(1,H.T*t/100),imp:Math.max(2,H.bet/H.win*.05),bl:t}};
+const NM={outs:'Outs',p:'Your chance',eq:'Break-even',ev:'Expected value',imp:'Extra needed later',bl:'Folds needed'};
 const money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2);
+const fmt=(k,v)=>k=='outs'?v:k=='ev'||k=='imp'?money(v):v.toFixed(1)+'%';
 function explain(){
   const by={};H.o.forEach(([c,k])=>(by[k]=by[k]||[]).push(txt(c)));
-  const n=H.o.length,u=H.u,T=H.pot+2*H.bet;
+  const {n,u,T,bet,pot}=H;
   let h=Object.keys(by).map(k=>`<p>${by[k].length} make ${NAMES[k]}: ${by[k].join(' ')}</p>`).join('');
-  h+=`<p>Break-even = bet ÷ (pot + 2 × bet)</p><code>${H.bet} ÷ ${T} = ${H.be.toFixed(1)}%</code>`;
-  h+=H.allin?`<p>Chance by river = 1 − chance of missing twice</p><code>1 − (${u-n}/${u}) × (${u-1-n}/${u-1}) = ${H.p.toFixed(1)}%</code>`:`<p>Chance on next card = outs ÷ unseen</p><code>${n} ÷ ${u} = ${H.p.toFixed(1)}%</code>`;
-  if(H.lv>2)h+=`<p>Expected value = chance × final pot − your call</p><code>${H.win.toFixed(3)} × ${T} − ${H.bet} = ${money(H.ev)}</code>`;
+  if(H.dirty)h+=`<p>Clean outs: ${H.o.length} − ${H.dirty} = ${n}</p>`;
+  h+=`<p>Break-even</p><code>${bet} ÷ ${T} = ${H.be.toFixed(1)}%</code>`;
+  h+=H.allin?`<p>By the river</p><code>1 − (${u-n}/${u}) × (${u-1-n}/${u-1}) = ${H.p.toFixed(1)}%</code>`:`<p>Next card (in your head: outs × 2, plus a little)</p><code>${n} ÷ ${u} = ${H.p.toFixed(1)}%</code>`;
+  if(H.lv>3)h+=`<p>Expected value</p><code>${H.win.toFixed(3)} × ${T} − ${bet} = ${money(H.ev)}</code>`;
+  if(H.lv>6&&!H.allin)h+=`<p>Extra needed later (never below 0)</p><code>${bet} ÷ ${H.win.toFixed(3)} − ${T} → ${money(H.imp)}</code>`;
+  if(H.lv>8)h+=`<p>Bluff</p><code>${bet} ÷ (${pot} + ${bet}) = ${H.bl.toFixed(1)}%</code>`;
   return h;
 }
-function score(ok){if(!H.first)return;H.first=false;graded++;if(ok)right++;$('score').textContent=`Questions graded: ${graded}. Correct first time: ${right}`}
+function score(ok){
+  if(!H.first)return;H.first=false;graded++;if(ok){right++;streak++}else streak=0;
+  if(streak>=3&&H.lv<15){up=true;streak=0}
+  $('score').textContent=`Graded: ${graded}. Correct first time: ${right}. ${up?'Level up on your next hand!':`In a row: ${streak} of 3`}`;
+}
+function reveal(why){
+  clearInterval(clock);score(false);const t=truth();
+  $('fb').innerHTML=`<p class="no">${why}</p><p>${need().map(k=>`${NM[k]}: ${fmt(k,t[k])}`).join(', ')}</p>`+explain();
+}
 $('check').onclick=()=>{
-  const t=truth(),tol={outs:0,p:.5,eq:.5,ev:1},name={outs:'Outs',p:'Your chance',eq:'Break-even',ev:'Expected value'};
-  const v={};for(const k of need()){const x=$(k).value.replace(/[%$\s]/g,'').replace('−','-');if(x===''||isNaN(x)){$('fb').innerHTML='<p class="no">Type a number in every box.</p>';return}v[k]=+x}
+  const t=truth(),lim=tol(),v={};
+  for(const k of need()){const x=$(k).value.replace(/[%$\s]/g,'').replace('−','-');if(x===''||isNaN(x)){$('fb').innerHTML='<p class="no">Type a number in every box.</p>';return}v[k]=+x}
   let all=true,h='';
-  for(const k of need()){const ok=Math.abs(v[k]-t[k])<=tol[k];all=all&&ok;h+=`<p class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${name[k]} ${ok?'correct':'not right'}</p>`}
+  for(const k of need()){const ok=Math.abs(v[k]-t[k])<=lim[k]+1e-9;all=all&&ok;h+=`<p class="${ok?'ok':'no'}">${ok?'✓':'✗'} ${NM[k]} ${ok?'correct':'not right'}</p>`}
   score(all);
-  if(all){h+=explain();$('call').disabled=$('fold').disabled=false;$('check').disabled=$('show').disabled=true;IDS.forEach(k=>$(k).disabled=true)}
+  if(all){clearInterval(clock);h+=explain();$('call').disabled=$('fold').disabled=false;$('check').disabled=$('show').disabled=true;IDS.forEach(k=>$(k).disabled=true)}
   $('fb').innerHTML=h;
 };
-$('show').onclick=()=>{score(false);const t=truth();$('fb').innerHTML=`<p>Outs ${t.outs}${H.lv>1?`, chance ${t.p.toFixed(1)}%`:''}, break-even ${t.eq.toFixed(1)}%${H.lv>2?`, expected value ${money(t.ev)}`:''}. Type them in to unlock.</p>`+explain()};
+$('show').onclick=()=>reveal('Answers shown. Type them in to unlock.');
 function runout(){
   const b=H.d.slice(2,7);table(H.hole,b,H.pot,H.bet);$('money').textContent='Hand over';
   return made(H.hole,b)?'You made your hand by the river.':'You missed by the river.';
@@ -268,7 +331,7 @@ function decide(call){
   const should=H.ev>=0;
   let h=`<p class="${call===should?'ok':'no'}">${call===should?'Good decision.':'Wrong decision.'} ${should?'Call':'Fold'} is better: you have ${H.p.toFixed(1)}% and need ${H.be.toFixed(1)}%.</p>`;
   $('call').disabled=$('fold').disabled=true;
-  if(call&&H.lv>1&&!H.allin&&H.board.length==3){H.pot+=2*H.bet;$('wgo').hidden=false}
+  if(call&&H.lv>2&&!H.allin&&H.board.length==3){H.pot+=2*H.bet;$('wgo').hidden=false}
   else h+=`<p>${runout()} One result doesn’t change whether the decision was right.</p>`;
   $('result').innerHTML=h;
 }
@@ -278,7 +341,7 @@ $('go').onclick=()=>{
 };
 $('call').onclick=()=>decide(true);
 $('fold').onclick=()=>decide(false);
-$('level').onchange=()=>deal();
+$('level').onchange=()=>{up=false;streak=0;deal()};
 IDS.forEach(k=>$(k).onkeydown=e=>{if(e.key==='Enter')$('check').click()});
 tutorial();
 </script>
